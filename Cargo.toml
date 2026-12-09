@@ -1,0 +1,14 @@
+[package]
+name = "sigmaos-debhelper"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "debhelper-style dh_* sequencer for debian/rules"
+
+[lib]
+name = "sigmaos_debhelper"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dh"
+path = "src/main.rs"

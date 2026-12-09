@@ -1,0 +1,16 @@
+[component]
+name = "SigmaOS-debhelper"
+tier = 2
+stability = "beta"
+language = "rust"
+description = "debhelper-style dh_* sequencer for debian/rules"
+upstream = []
+
+[contract]
+provides = ["dh", "sigmaos-debhelper"]
+depends_on = []
+
+[maturity]
+status = "Implemented"
+test_evidence = "cargo test"
+next_milestone = "dh_* command execution, sequence addons, compat level"
