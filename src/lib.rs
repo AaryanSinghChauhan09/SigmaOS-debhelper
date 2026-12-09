@@ -220,16 +220,25 @@ fn rule_colon(line: &str) -> Option<usize> {
 // relevant). Verified against libdebhelper-perl 13.14.1ubuntu5.
 
 /// @bd — build sequence (runs for build, and as a rules-target dep of
-/// install/binary).
+/// install/binary). `autoreconf` is inserted by the autoreconf addon
+/// (default since compat 10) after dh_update_autotools_config.
 const BUILD_STEPS: &[&str] = &[
     "testdir",
     "update_autotools_config",
+    "autoreconf",
     "auto_configure",
     "auto_build",
     "auto_test",
 ];
 
-/// @i — install sequence body (after the build rules-target dep).
+/// build-stamp addon (default since compat 10): appended to the build
+/// sequences. Not a dh_* command — a make builtin creating
+/// debian/debhelper-build-stamp.
+const BUILD_STAMP_STEP: &str = "create-stamp debian/debhelper-build-stamp";
+
+/// @i — install sequence body (after the build rules-target dep),
+/// compat-gated entries marked. Verified against
+/// Debian::Debhelper::Sequence::root_sequence (debhelper 13.14.1).
 const INSTALL_STEPS: &[&str] = &[
     "testroot",
     "prep",
@@ -247,10 +256,14 @@ const INSTALL_STEPS: &[&str] = &[
     "installifupdown",
     "installinfo",
     "installinit",
-    "installsysusers",
-    "installtmpfiles",
-    "installsystemd",
-    "installsystemduser",
+    // compat gates handled in install_body_for:
+    //   installsysusers >= 14, installtmpfiles >= 13,
+    //   installsystemd >= 11, installsystemduser >= 12,
+    //   installinitramfs >= 12
+    "__sysusers__",
+    "__tmpfiles__",
+    "__systemd__",
+    "__systemduser__",
     "installmenu",
     "installmime",
     "installmodules",
@@ -260,7 +273,10 @@ const INSTALL_STEPS: &[&str] = &[
     "installppp",
     "installudev",
     "installgsettings",
-    "installalternatives",
+    "__initramfs__",
+    // dh_installalternatives position A (compat <= 13): after
+    // dh_installgsettings. At compat >= 14 it moves after dh_link.
+    "__alternatives_a__",
     "bugfiles",
     "ucf",
     "lintian",
@@ -268,6 +284,7 @@ const INSTALL_STEPS: &[&str] = &[
     "perl",
     "usrlocal",
     "link",
+    // (position B for dh_installalternatives at compat >= 14)
     "installwm",
     "installxfonts",
     "strip_nondeterminism",
@@ -276,10 +293,10 @@ const INSTALL_STEPS: &[&str] = &[
     "missing",
 ];
 
-/// elf_tools addon: insert_after(dh_missing, dh_strip), then
-/// makeshlibs after strip, shlibdeps after makeshlibs (compat >= 11;
-/// dwz only exists for compat <= 10 and is omitted).
+/// elf_tools addon (auto-injected for arch packages): dh_dwz before
+/// dh_strip when compat >= 12, then strip, makeshlibs, shlibdeps.
 const ELF_STEPS: &[&str] = &["strip", "makeshlibs", "shlibdeps"];
+const DWZ_STEP: &str = "dwz";
 
 /// @b — binary sequence tail (after the install rules-target dep).
 const BINARY_STEPS: &[&str] = &["installdeb", "gencontrol", "md5sums", "builddeb"];
@@ -298,8 +315,47 @@ fn dh_names(steps: &[&str]) -> Vec<String> {
     steps.iter().map(|s| format!("dh_{s}")).collect()
 }
 
-fn install_body() -> Vec<String> {
-    let mut v = dh_names(INSTALL_STEPS);
+/// Install sequence body for a given debhelper compat level (10-14).
+/// Compat gates follow root_sequence.pm exactly:
+///   sysusers >= 14, tmpfiles >= 13, systemd >= 11, systemduser >= 12,
+///   initramfs >= 12, alternatives position A <= 13 / B >= 14.
+fn install_body_for(compat: u32) -> Vec<String> {
+    // (marker, minimum compat level) for gated steps
+    const GATES: &[(&str, &str, u32)] = &[
+        ("__sysusers__", "installsysusers", 14),
+        ("__tmpfiles__", "installtmpfiles", 13),
+        ("__systemd__", "installsystemd", 11),
+        ("__systemduser__", "installsystemduser", 12),
+        ("__initramfs__", "installinitramfs", 12),
+    ];
+    let mut v = Vec::new();
+    for step in INSTALL_STEPS {
+        if let Some((_, real, min)) = GATES.iter().find(|(m, _, _)| m == step) {
+            if compat < *min {
+                continue;
+            }
+            v.push(format!("dh_{real}"));
+            continue;
+        }
+        if *step == "__alternatives_a__" {
+            if compat <= 13 {
+                v.push("dh_installalternatives".into());
+            }
+            continue;
+        }
+        v.push(format!("dh_{step}"));
+    }
+    if compat >= 14 {
+        // compat >= 14: sysusers (already gated in) plus
+        // dh_installalternatives moves to after dh_link.
+        let pos_link = v.iter().position(|c| c == "dh_link").unwrap() + 1;
+        v.insert(pos_link, "dh_installalternatives".into());
+    }
+    // elf_tools: dwz before strip for compat >= 12
+    if compat >= 12 {
+        let pos = v.iter().position(|c| c == "dh_missing").unwrap() + 1;
+        v.insert(pos, format!("dh_{DWZ_STEP}"));
+    }
     v.extend(dh_names(ELF_STEPS));
     v
 }
@@ -317,17 +373,52 @@ fn filtered(body: &[String], arch: bool) -> Vec<String> {
         .collect()
 }
 
-/// Steps executed for each debhelper sequence, in order.
-/// `binary` expands to its arch/indep passes; `-indep` variants drop
-/// arch-only commands, matching dh's package-type filtering.
+/// Build-sequence commands for a compat level: the @bd spine plus the
+/// autoreconf insertion (compat >= 10) and the build-stamp trailer.
+fn build_steps_for(compat: u32) -> Vec<String> {
+    let mut v = Vec::new();
+    for step in BUILD_STEPS {
+        // autoreconf only exists for compat >= 10
+        if *step == "autoreconf" && compat < 10 {
+            continue;
+        }
+        v.push(format!("dh_{step}"));
+    }
+    if compat >= 10 {
+        v.push(BUILD_STAMP_STEP.to_string());
+    }
+    v
+}
+
+fn clean_steps_for(compat: u32) -> Vec<String> {
+    // @bd_minimal + dh_auto_clean + dh_clean, with the autoreconf
+    // addon's dh_autoreconf_clean inserted before dh_clean (compat>=10).
+    let mut v = vec!["dh_testdir".to_string(), "dh_auto_clean".to_string()];
+    if compat >= 10 {
+        v.push("dh_autoreconf_clean".to_string());
+    }
+    v.push("dh_clean".to_string());
+    v
+}
+
+/// Steps executed for each debhelper sequence at compat level 13
+/// (the canonical modern default). Compat-gated entries follow
+/// root_sequence.pm / elf_tools.pm / SequencerUtil.pm exactly.
 pub fn sequence(name: &str) -> Option<Vec<String>> {
-    let build = dh_names(BUILD_STEPS);
-    let install_arch = install_body();
+    sequence_compat(name, 13)
+}
+
+/// Steps executed for each debhelper sequence at the given compat
+/// level (10-14). `binary` expands to its arch/indep passes;
+/// `-indep` variants drop arch-only commands, matching dh's
+/// package-type filtering.
+pub fn sequence_compat(name: &str, compat: u32) -> Option<Vec<String>> {
+    let build = build_steps_for(compat);
+    let install_arch = install_body_for(compat);
     let install_indep = filtered(&install_arch, false);
     match name {
-        "build" | "build-arch" => Some(build.clone()),
-        "build-indep" => Some(build.clone()),
-        "clean" => Some(dh_names(&["testdir", "auto_clean", "clean"])),
+        "build" | "build-arch" | "build-indep" => Some(build.clone()),
+        "clean" => Some(clean_steps_for(compat)),
         "install" | "install-arch" => {
             let mut v = build.clone();
             v.extend(install_arch);
@@ -346,7 +437,7 @@ pub fn sequence(name: &str) -> Option<Vec<String>> {
             Some(v)
         }
         "binary-indep" => {
-            let mut v = dh_names(BUILD_STEPS);
+            let mut v = build_steps_for(compat);
             v.extend(install_indep);
             v.extend(dh_names(BINARY_STEPS));
             Some(v)
@@ -515,12 +606,13 @@ impl<'a> Sequencer<'a> {
     }
 
     fn push_dh(&self, cmd: &str, steps: &mut Vec<Step>, seen_dh: &mut BTreeSet<String>) {
-        // Debhelper runs each step once per sequence context; dedupe keeps
-        // plan readable when binary expands both arch/indep (they share
-        // testdir etc. — real dh re-runs them per package context, so we
-        // do NOT dedupe across different sequences; seen_dh is per-target
-        // only for exact duplicate recipe lines).
         let _ = seen_dh;
+        // Non-dh_* sequence entries (e.g. the build-stamp addon's
+        // `create-stamp ...` make builtin) are plain commands.
+        if !cmd.starts_with("dh_") {
+            steps.push(Step::Command(cmd.to_string()));
+            return;
+        }
         if self.has_override(cmd) {
             let name = cmd.strip_prefix("dh_").unwrap_or(cmd);
             let target = format!("override_dh_{}", name);
@@ -599,6 +691,131 @@ mod tests {
 #[cfg(test)]
 mod dep_tests {
     use super::*;
+
+    #[test]
+    fn binary_arch_sequence_matches_real_dh_compat13() {
+        // Verbatim `dh binary-arch --no-act` output from debhelper
+        // 13.14.1ubuntu5 on a compat-13 amd64-only package (flags like
+        // `-a`/`--destdir=` stripped; `debian/rules` deps steps aside).
+        let real: Vec<&str> = vec![
+            "dh_testdir",
+            "dh_update_autotools_config",
+            "dh_autoreconf",
+            "dh_auto_configure",
+            "dh_auto_build",
+            "dh_auto_test",
+            "create-stamp debian/debhelper-build-stamp",
+            "dh_testroot",
+            "dh_prep",
+            "dh_installdirs",
+            "dh_auto_install",
+            "dh_install",
+            "dh_installdocs",
+            "dh_installchangelogs",
+            "dh_installexamples",
+            "dh_installman",
+            "dh_installcatalogs",
+            "dh_installcron",
+            "dh_installdebconf",
+            "dh_installemacsen",
+            "dh_installifupdown",
+            "dh_installinfo",
+            "dh_installinit",
+            "dh_installtmpfiles",
+            "dh_installsystemd",
+            "dh_installsystemduser",
+            "dh_installmenu",
+            "dh_installmime",
+            "dh_installmodules",
+            "dh_installlogcheck",
+            "dh_installlogrotate",
+            "dh_installpam",
+            "dh_installppp",
+            "dh_installudev",
+            "dh_installgsettings",
+            "dh_installinitramfs",
+            "dh_installalternatives",
+            "dh_bugfiles",
+            "dh_ucf",
+            "dh_lintian",
+            "dh_icons",
+            "dh_perl",
+            "dh_usrlocal",
+            "dh_link",
+            "dh_installwm",
+            "dh_installxfonts",
+            "dh_strip_nondeterminism",
+            "dh_compress",
+            "dh_fixperms",
+            "dh_missing",
+            "dh_dwz",
+            "dh_strip",
+            "dh_makeshlibs",
+            "dh_shlibdeps",
+            "dh_installdeb",
+            "dh_gencontrol",
+            "dh_md5sums",
+            "dh_builddeb",
+        ];
+        assert_eq!(sequence("binary-arch").unwrap(), real);
+    }
+
+    #[test]
+    fn compat14_gates_sysusers_and_alternatives_position() {
+        let s13 = sequence_compat("binary-arch", 13).unwrap();
+        let s14 = sequence_compat("binary-arch", 14).unwrap();
+        // compat 13: no sysusers, alternatives after installgsettings
+        assert!(!s13.contains(&"dh_installsysusers".to_string()));
+        let i_gs = s13.iter().position(|c| c == "dh_installgsettings").unwrap();
+        let i_alt = s13
+            .iter()
+            .position(|c| c == "dh_installalternatives")
+            .unwrap();
+        let i_link = s13.iter().position(|c| c == "dh_link").unwrap();
+        assert!(i_gs < i_alt && i_alt < i_link);
+        // compat 14: sysusers present, alternatives after dh_link
+        assert!(s14.contains(&"dh_installsysusers".to_string()));
+        let i_alt14 = s14
+            .iter()
+            .position(|c| c == "dh_installalternatives")
+            .unwrap();
+        let i_link14 = s14.iter().position(|c| c == "dh_link").unwrap();
+        assert!(i_link14 < i_alt14);
+        let i_init = s14.iter().position(|c| c == "dh_installinit").unwrap();
+        let i_su = s14.iter().position(|c| c == "dh_installsysusers").unwrap();
+        assert!(i_init < i_su);
+    }
+
+    #[test]
+    fn compat11_gates_follow_root_sequence() {
+        let s = sequence_compat("build", 11).unwrap();
+        assert!(s.contains(&"dh_autoreconf".to_string())); // autoreconf >= 10
+        assert!(s.contains(&"create-stamp debian/debhelper-build-stamp".to_string()));
+        let i = sequence_compat("install", 11).unwrap();
+        assert!(!i.contains(&"dh_dwz".to_string())); // dwz needs compat >= 12
+        assert!(!i.contains(&"dh_installinitramfs".to_string())); // >= 12
+        assert!(!i.contains(&"dh_installtmpfiles".to_string())); // >= 13
+        assert!(!i.contains(&"dh_installsystemduser".to_string())); // >= 12
+        assert!(i.contains(&"dh_installsystemd".to_string())); // >= 11
+                                                               // compat 10 uses the systemd addon instead of dh_installsystemd
+        let i10 = sequence_compat("install", 10).unwrap();
+        assert!(!i10.contains(&"dh_installsystemd".to_string()));
+        assert!(!i10.contains(&"dh_dwz".to_string()));
+    }
+
+    #[test]
+    fn clean_sequence_has_autoreconf_clean_before_clean() {
+        let s = sequence("clean").unwrap();
+        assert_eq!(
+            s,
+            vec![
+                "dh_testdir",
+                "dh_auto_clean",
+                "dh_autoreconf_clean",
+                "dh_clean"
+            ]
+        );
+    }
 
     #[test]
     fn arrange_dep_rule_act_plan_assert_expansion() {
