@@ -8,11 +8,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-debhelper
 - **Description:** debhelper-style dh_* sequencer for debian/rules
-- **Implementation:** Rust crate — 2 source file(s), ~704 LOC
+- **Implementation:** Rust crate — 2 source file(s), ~786 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 0
 - **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
-- **Working tree:** clean
+- **Working tree:** 2 uncommitted change(s)
 
 ## Connection status
 
@@ -33,6 +33,9 @@ Inspired by: Debian debhelper
   conventions where applicable — maintainer-script ordering
   (preinst/postinst/prerm/postrm), conffile handling,
   menu/doc registration, and clean upgrade/downgrade paths.
+- debhelper family: model `dh_*` sequencer semantics,
+  `debian/rules` make syntax, override targets, and
+  `dh_auto_*` build-system detection order.
 Fleet-wide rules (apply to every change in this repo):
 
 - SigmaOS-native code and docs only — no upstream project references;
