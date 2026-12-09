@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust crate — 2 source file(s), ~704 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** debhelper: encode the real compat-13/14 sequence spine (5 minutes ago)
-- **Working tree:** clean
+- **Last commit:** docs: add Debian packaging/policy rules to agent status (2026-12-09)
+- **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
 
