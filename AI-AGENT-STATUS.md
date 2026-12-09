@@ -8,11 +8,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-debhelper
 - **Description:** debhelper-style dh_* sequencer for debian/rules
-- **Implementation:** Rust crate — 2 source file(s), ~622 LOC
+- **Implementation:** Rust crate — 2 source file(s), ~704 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** debhelper-style dh_* sequencer for debian/rules (5 minutes ago)
-- **Working tree:** 2 uncommitted change(s)
+- **Last commit:** debhelper: encode the real compat-13/14 sequence spine (5 minutes ago)
+- **Working tree:** clean
 
 ## Connection status
 
@@ -29,7 +29,10 @@ Inspired by: Debian debhelper
 - Study the named open-source counterpart(s) for interface,
   edge-case, and packaging conventions; adopt what fits SigmaOS
   identity and record deliberate divergences in the wiki.
-
+- Debian counterpart: follow Debian packaging and policy
+  conventions where applicable — maintainer-script ordering
+  (preinst/postinst/prerm/postrm), conffile handling,
+  menu/doc registration, and clean upgrade/downgrade paths.
 Fleet-wide rules (apply to every change in this repo):
 
 - SigmaOS-native code and docs only — no upstream project references;
