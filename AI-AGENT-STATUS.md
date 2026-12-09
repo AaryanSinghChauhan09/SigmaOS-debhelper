@@ -8,16 +8,16 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-debhelper
 - **Description:** debhelper-style dh_* sequencer for debian/rules
-- **Implementation:** Rust crate — 2 source file(s), ~786 LOC
+- **Implementation:** Rust crate — 2 source file(s), ~911 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
+- **Last commit:** docs: per-family Debian convention rules in agent status (2026-12-09)
 - **Working tree:** 2 uncommitted change(s)
 
 ## Connection status
 
 - **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-debhelper.git
-- **Unpushed commits:** 1
+- **Unpushed commits:** 0
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
 - **Provides:** dh, sigmaos-debhelper
