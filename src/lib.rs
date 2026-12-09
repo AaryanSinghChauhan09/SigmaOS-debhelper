@@ -213,64 +213,146 @@ fn rule_colon(line: &str) -> Option<usize> {
 
 // ---------- debhelper sequences ----------
 
+// Steps executed for each debhelper sequence, in order — the canonical
+// spine from Debian's `Debian::Debhelper::Sequence::root_sequence`
+// (compat 13/14) plus the `elf_tools` addon insertions. Each `dh_*`
+// command self-determines applicability (dh_* tools exit 0 when not
+// relevant). Verified against libdebhelper-perl 13.14.1ubuntu5.
+
+/// @bd — build sequence (runs for build, and as a rules-target dep of
+/// install/binary).
+const BUILD_STEPS: &[&str] = &[
+    "testdir",
+    "update_autotools_config",
+    "auto_configure",
+    "auto_build",
+    "auto_test",
+];
+
+/// @i — install sequence body (after the build rules-target dep).
+const INSTALL_STEPS: &[&str] = &[
+    "testroot",
+    "prep",
+    "installdirs",
+    "auto_install",
+    "install",
+    "installdocs",
+    "installchangelogs",
+    "installexamples",
+    "installman",
+    "installcatalogs",
+    "installcron",
+    "installdebconf",
+    "installemacsen",
+    "installifupdown",
+    "installinfo",
+    "installinit",
+    "installsysusers",
+    "installtmpfiles",
+    "installsystemd",
+    "installsystemduser",
+    "installmenu",
+    "installmime",
+    "installmodules",
+    "installlogcheck",
+    "installlogrotate",
+    "installpam",
+    "installppp",
+    "installudev",
+    "installgsettings",
+    "installalternatives",
+    "bugfiles",
+    "ucf",
+    "lintian",
+    "icons",
+    "perl",
+    "usrlocal",
+    "link",
+    "installwm",
+    "installxfonts",
+    "strip_nondeterminism",
+    "compress",
+    "fixperms",
+    "missing",
+];
+
+/// elf_tools addon: insert_after(dh_missing, dh_strip), then
+/// makeshlibs after strip, shlibdeps after makeshlibs (compat >= 11;
+/// dwz only exists for compat <= 10 and is omitted).
+const ELF_STEPS: &[&str] = &["strip", "makeshlibs", "shlibdeps"];
+
+/// @b — binary sequence tail (after the install rules-target dep).
+const BINARY_STEPS: &[&str] = &["installdeb", "gencontrol", "md5sums", "builddeb"];
+
+/// Commands restricted to architecture-dependent packages
+/// (sequence-limitation = arch-only in real debhelper).
+const ARCH_ONLY: &[&str] = &[
+    "strip",
+    "strip_nondeterminism",
+    "dwz",
+    "makeshlibs",
+    "shlibdeps",
+];
+
+fn dh_names(steps: &[&str]) -> Vec<String> {
+    steps.iter().map(|s| format!("dh_{s}")).collect()
+}
+
+fn install_body() -> Vec<String> {
+    let mut v = dh_names(INSTALL_STEPS);
+    v.extend(dh_names(ELF_STEPS));
+    v
+}
+
+fn filtered(body: &[String], arch: bool) -> Vec<String> {
+    if arch {
+        return body.to_vec();
+    }
+    body.iter()
+        .filter(|c| {
+            let bare = c.strip_prefix("dh_").unwrap_or(c);
+            !ARCH_ONLY.contains(&bare)
+        })
+        .cloned()
+        .collect()
+}
+
 /// Steps executed for each debhelper sequence, in order.
-/// Names are the `dh_*` commands debhelper runs (self-skipping).
-/// Steps executed for each debhelper sequence, in order — the canonical
-/// spine documented in debhelper-sequence(7). Each `dh_*` command
-/// self-determines applicability (dh_* tools exit 0 when not relevant).
-/// Names map to real debhelper commands; no invented steps.
+/// `binary` expands to its arch/indep passes; `-indep` variants drop
+/// arch-only commands, matching dh's package-type filtering.
 pub fn sequence(name: &str) -> Option<Vec<String>> {
-    let seq: &[&str] = match name {
-        "build" | "build-arch" | "build-indep" => {
-            &["testdir", "auto_configure", "auto_build", "auto_test"]
+    let build = dh_names(BUILD_STEPS);
+    let install_arch = install_body();
+    let install_indep = filtered(&install_arch, false);
+    match name {
+        "build" | "build-arch" => Some(build.clone()),
+        "build-indep" => Some(build.clone()),
+        "clean" => Some(dh_names(&["testdir", "auto_clean", "clean"])),
+        "install" | "install-arch" => {
+            let mut v = build.clone();
+            v.extend(install_arch);
+            Some(v)
         }
-        "clean" => &["testdir", "auto_clean"],
-        "install" | "install-arch" | "install-indep" => &[
-            "testdir",
-            "purge",
-            "auto_install",
-            "installdocs",
-            "installchangelogs",
-            "link",
-            "installdeb",
-            "gencontrol",
-            "md5sums",
-        ],
-        "binary" => return Some(vec!["binary-arch".into(), "binary-indep".into()]),
-        "binary-arch" => &[
-            "testdir",
-            "purge",
-            "auto_install",
-            "installdocs",
-            "installchangelogs",
-            "link",
-            "strip",
-            "makeshlibs",
-            "shlibdeps",
-            "installdeb",
-            "gencontrol",
-            "md5sums",
-            "builddeb",
-        ],
-        "binary-indep" => &[
-            "testdir",
-            "purge",
-            "auto_install",
-            "installdocs",
-            "installchangelogs",
-            "link",
-            "installdeb",
-            "gencontrol",
-            "md5sums",
-            "builddeb",
-        ],
-        _ => return None,
-    };
-    Some(
-        seq.iter()
-            .map(|s| format!("dh_{}", s.replace('-', "_")))
-            .collect(),
-    )
+        "install-indep" => {
+            let mut v = build.clone();
+            v.extend(install_indep);
+            Some(v)
+        }
+        "binary" => Some(vec!["binary-arch".into(), "binary-indep".into()]),
+        "binary-arch" => {
+            let mut v = build;
+            v.extend(install_arch);
+            v.extend(dh_names(BINARY_STEPS));
+            Some(v)
+        }
+        "binary-indep" => {
+            let mut v = dh_names(BUILD_STEPS);
+            v.extend(install_indep);
+            v.extend(dh_names(BINARY_STEPS));
+            Some(v)
+        }
+        _ => None,
+    }
 }
 
 // ---------- plan generation ----------
