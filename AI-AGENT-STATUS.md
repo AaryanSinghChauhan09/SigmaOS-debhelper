@@ -8,24 +8,24 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-debhelper
 - **Description:** debhelper-style dh_* sequencer for debian/rules
-- **Implementation:** Rust crate — 2 source file(s), ~591 LOC
+- **Implementation:** Rust crate — 2 source file(s), ~622 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** log: dpkg-parsechangelog (83 seconds ago)
-- **Working tree:** 86 uncommitted change(s)
+- **Last commit:** debhelper-style dh_* sequencer for debian/rules (5 minutes ago)
+- **Working tree:** 2 uncommitted change(s)
 
 ## Connection status
 
-- **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-changelog.git
+- **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-debhelper.git
 - **Unpushed commits:** 0
-- **Registry:** NOT in COMPONENTS.toml
+- **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
 - **Provides:** dh, sigmaos-debhelper
 - **Depends on:** —
 
 ## AI agent rules for future development
 
-Inspired by: Inspired by Debian
+Inspired by: Debian debhelper
 - Study the named open-source counterpart(s) for interface,
   edge-case, and packaging conventions; adopt what fits SigmaOS
   identity and record deliberate divergences in the wiki.
