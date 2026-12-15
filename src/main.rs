@@ -6,11 +6,16 @@ use sigmaos_debhelper::{plan_file, Step};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+const USAGE: &str = "usage: dh [--rules PATH] [--execute] <target> [target...]";
+
 fn usage() -> ! {
-    eprintln!("usage: dh [--rules PATH] [--execute] <target> [target...]");
-    eprintln!("  target: build clean binary binary-arch binary-indep install ...");
-    eprintln!("  default: print the ordered command plan (dry-run)");
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 fn main() -> ExitCode {
@@ -24,7 +29,7 @@ fn main() -> ExitCode {
                 rules_path = PathBuf::from(args.next().unwrap_or_else(|| usage()));
             }
             "--execute" | "-x" => execute = true,
-            "-h" | "--help" => usage(),
+            "-h" | "--help" => help(),
             s if s.starts_with('-') => usage(),
             s => targets.push(s.to_string()),
         }
