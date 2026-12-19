@@ -12,5 +12,5 @@ depends_on = []
 
 [maturity]
 status = "Implemented"
-test_evidence = "cargo test"
+test_evidence = "cargo test; tests/build-deb.sh: dpkg-deb pack + --help"
 next_milestone = "dh_* command execution, sequence addons, compat level"
