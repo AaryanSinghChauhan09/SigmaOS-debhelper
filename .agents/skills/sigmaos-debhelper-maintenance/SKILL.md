@@ -1,6 +1,6 @@
 ---
 name: sigmaos-debhelper-maintenance
-description: Maintain SigmaOS-debhelper (system): debhelper-style dh_* sequencer for debian/rules
+description: "Maintain SigmaOS-debhelper (system): debhelper-style dh_* sequencer for debian/rules"
 ---
 
 # SigmaOS-debhelper Maintenance & Parity Skill
