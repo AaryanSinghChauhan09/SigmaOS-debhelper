@@ -14,7 +14,7 @@ Use this skill whenever modifying `SigmaOS-debhelper` code, manifests, tests, or
 - **Rust Safety Guard (`#![forbid(unsafe_code)]`):** Yes
 - **Provides:** `dh`, `sigmaos-debhelper`
 - **Depends On:** None declared
-- **Test Evidence:** cargo test
+- **Test Evidence:** cargo test; `tests/build-deb.sh` green — installs as `/usr/bin/sigmaos-dh` (never `/usr/bin/dh`, debhelper collision)
 - **Next Milestone:** dh_* command execution, sequence addons, compat level
 
 ## 2. Source of Truth
