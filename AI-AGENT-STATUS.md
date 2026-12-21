@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-debhelper
 - **Description:** debhelper-style dh_* sequencer for debian/rules
-- **Implementation:** Rust crate — 2 source file(s), ~926 LOC
+- **Implementation:** Rust — 3 source file(s), ~1000 LOC + 3 shell script(s), ~206 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 1
 - **Last commit:** docs(contributing): replace stub with fleet-standard guide (2026-12-21)
