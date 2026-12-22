@@ -1,18 +1,50 @@
 # SigmaOS-debhelper
-SigmaOS component. License: GPL-3.0-or-later. Rolling release.
-## Packaging
 
-`scripts/build-deb.sh` builds the binary with cargo and packs it as
-`sigmaos-debhelper_<ver>_<arch>.deb` via `dpkg-deb` for the SigmaOS
-Debian overlay (`SigmaOS-pkgs-deb`, suite `trixie-sigmaos`). The
-binary installs as `/usr/bin/sigmaos-dh` — deliberately **not**
-`/usr/bin/dh` — so it cannot collide with `debhelper`. Depends:
-`libc6`. `tests/build-deb.sh` verifies the package. Flags: `--debug`,
-`--output=DIR`, `--version=VER` (default `0.1.0-1` from `Cargo.toml`).
+> debhelper-style `dh_*` sequencer for `debian/rules`
 
-## Build
+A SigmaOS component that ports the debhelper sequencing model to Rust: it
+walks `debian/rules` targets (`binary`, `build`, `clean`, …) in dependency
+order and executes the `dh_*` helper commands a package maintainer would
+otherwise invoke by hand.
+
+## Details
+
+- **Kind:** binary + library (`sigmaos-debhelper`, `sigmaos-dh`)
+- **Language:** Rust
+- **Maturity:** Implemented — `cargo test` + `tests/build-deb.sh`
+  (dpkg-deb pack + `--help`)
+- **License:** GPL-3.0-or-later
+
+## Build & Test
+
 ```sh
-cargo build && cargo test
+cargo build --release
+cargo test
+cargo clippy -- -D warnings
+cargo fmt --check
+tests/build-deb.sh    # packs a real .deb via dpkg-deb
 ```
+
+## Usage
+
+```sh
+sigmaos-dh --rules debian/rules --execute <target>
+sigmaos-dh --help
+```
+
+The packaged binary installs as `/usr/bin/sigmaos-dh` — deliberately **not**
+`/usr/bin/dh` — so it cannot collide with real `debhelper`. Depends: `libc6`.
+`tests/build-deb.sh` verifies the `.deb` output produced by
+`scripts/build-deb.sh` for the SigmaOS Debian overlay (`SigmaOS-pkgs-deb`,
+suite `trixie-sigmaos`). Flags: `--debug`, `--output=DIR`, `--version=VER`
+(default `0.1.0-1` from `Cargo.toml`).
+
+## What's next
+
+`dh_*` command execution, sequence addons, compat-level handling — tracked
+in `COMPONENT.toml` `next_milestone`.
+
 ## See Also
-- [SigmaOS](https://github.com/AaryanSinghChauhan09/SigmaOS)
+
+- [SigmaOS-meta](https://github.com/AaryanSinghChauhan09/SigmaOS-meta) — fleet registry & agent status
+- [SigmaOS-pkgs-deb](https://github.com/AaryanSinghChauhan09/SigmaOS-pkgs-deb) — Debian overlay this packages for
