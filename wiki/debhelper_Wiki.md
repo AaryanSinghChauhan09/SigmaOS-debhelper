@@ -6,7 +6,7 @@ debhelper-style dh_* sequencer for debian/rules
 
 SigmaOS-debhelper is a SigmaOS component. **Language:** rust · **Tier:** 2 · **Stability:** beta
 
-**Provides:** `dh` `sigmaos-debhelper`
+**Provides:** `dh`, `sigmaos-debhelper`
 
 **Depends on:** (none)
 
