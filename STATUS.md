@@ -15,7 +15,7 @@
 
 ## Contract
 
-- Provides:  dh  sigmaos-debhelper
+- Provides:  `dh`, `sigmaos-debhelper`
 - Depends on:  
 - Interconnect hook: `tools-sigmaos.sh`
 
