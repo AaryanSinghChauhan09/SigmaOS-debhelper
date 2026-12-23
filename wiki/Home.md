@@ -30,3 +30,10 @@ signed publish via `SigmaOS-pkgs-deb`, HTTPS hosting via
 piuparts/autopkgtest verification — are tracked in `STATUS.md`
 "Debian-track readiness". Fleet release checklist: SigmaOS-meta
 `STATUS.md` "Debian-edition readiness".
+
+## Maintenance & R&D (Debian-like stability)
+
+- Track Debian `debhelper` stable releases and backport safe `dh_*` sequencer semantics compatible with SigmaOS identity.
+- Maintain a compatibility matrix: every `dh_*` command vs. Debian reference behavior, with exit-code/stderr fidelity notes.
+- Regression watch: run `debhelper` tests on every Debian point release in CI; record results in `wiki/Regression-matrix.md`.
+- Research: deterministic `.deb` builds (`SOURCE_DATE_EPOCH`, `gzip -n`, reproducible ar members) for bit-identical packages across rebuilds.
