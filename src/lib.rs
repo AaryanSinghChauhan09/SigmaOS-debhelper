@@ -635,60 +635,6 @@ pub fn plan_file(path: &Path, target: &str) -> Result<(Vec<Step>, Vec<String>, R
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn arrange_rules_act_parse_assert_vars_and_rules() {
-        let text = "#!/usr/bin/make -f\nPKG = foo\n\nbuild:\n\tdh $@\n\noverride_dh_auto_install:\n\tcp -r x y\n";
-        let rf = parse_rules(text);
-        assert_eq!(rf.variables.get("PKG").map(String::as_str), Some("foo"));
-        assert_eq!(rf.rules.len(), 2);
-        assert_eq!(rf.rules[0].recipe, vec!["dh $@".to_string()]);
-    }
-
-    #[test]
-    fn arrange_dh_dollar_act_plan_build_assert_sequence() {
-        let text = "build:\n\tdh $@\n";
-        let rf = parse_rules(text);
-        let sq = Sequencer::new(&rf);
-        let (steps, _) = sq.plan_target("build");
-        let names: Vec<String> = steps.iter().map(|s| s.to_string()).collect();
-        assert!(names.contains(&"dh_testdir".to_string()));
-        assert!(names.contains(&"dh_auto_configure".to_string()));
-        assert!(names.contains(&"dh_auto_build".to_string()));
-        assert!(names.contains(&"dh_auto_test".to_string()));
-    }
-
-    #[test]
-    fn arrange_binary_act_plan_assert_arch_indep() {
-        let text = "binary:\n\tdh $@\n";
-        let rf = parse_rules(text);
-        let sq = Sequencer::new(&rf);
-        let (steps, _) = sq.plan_target("binary");
-        let names: Vec<String> = steps.iter().map(|s| s.to_string()).collect();
-        assert!(names.contains(&"dh_strip".to_string())); // arch only
-        assert_eq!(
-            names.iter().filter(|n| *n == "dh_builddeb").count(),
-            2,
-            "builddeb once per arch+indep"
-        );
-    }
-
-    #[test]
-    fn arrange_override_act_plan_assert_override_step() {
-        let text = "binary-arch:\n\tdh $@\n\noverride_dh_strip:\n\tchmod +x foo\n";
-        let rf = parse_rules(text);
-        let sq = Sequencer::new(&rf);
-        let (steps, _) = sq.plan_target("binary-arch");
-        assert!(steps
-            .iter()
-            .any(|s| matches!(s, Step::Override(t) if t == "override_dh_strip")));
-        assert!(!steps.iter().any(|s| s.to_string() == "dh_strip"));
-    }
-}
-
-#[cfg(test)]
 mod dep_tests {
     use super::*;
 
@@ -828,5 +774,59 @@ mod dep_tests {
         let names: Vec<String> = steps.iter().map(|s| s.to_string()).collect();
         assert!(names.contains(&"dh_strip".to_string()));
         assert_eq!(names.iter().filter(|n| *n == "dh_builddeb").count(), 2);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arrange_rules_act_parse_assert_vars_and_rules() {
+        let text = "#!/usr/bin/make -f\nPKG = foo\n\nbuild:\n\tdh $@\n\noverride_dh_auto_install:\n\tcp -r x y\n";
+        let rf = parse_rules(text);
+        assert_eq!(rf.variables.get("PKG").map(String::as_str), Some("foo"));
+        assert_eq!(rf.rules.len(), 2);
+        assert_eq!(rf.rules[0].recipe, vec!["dh $@".to_string()]);
+    }
+
+    #[test]
+    fn arrange_dh_dollar_act_plan_build_assert_sequence() {
+        let text = "build:\n\tdh $@\n";
+        let rf = parse_rules(text);
+        let sq = Sequencer::new(&rf);
+        let (steps, _) = sq.plan_target("build");
+        let names: Vec<String> = steps.iter().map(|s| s.to_string()).collect();
+        assert!(names.contains(&"dh_testdir".to_string()));
+        assert!(names.contains(&"dh_auto_configure".to_string()));
+        assert!(names.contains(&"dh_auto_build".to_string()));
+        assert!(names.contains(&"dh_auto_test".to_string()));
+    }
+
+    #[test]
+    fn arrange_binary_act_plan_assert_arch_indep() {
+        let text = "binary:\n\tdh $@\n";
+        let rf = parse_rules(text);
+        let sq = Sequencer::new(&rf);
+        let (steps, _) = sq.plan_target("binary");
+        let names: Vec<String> = steps.iter().map(|s| s.to_string()).collect();
+        assert!(names.contains(&"dh_strip".to_string())); // arch only
+        assert_eq!(
+            names.iter().filter(|n| *n == "dh_builddeb").count(),
+            2,
+            "builddeb once per arch+indep"
+        );
+    }
+
+    #[test]
+    fn arrange_override_act_plan_assert_override_step() {
+        let text = "binary-arch:\n\tdh $@\n\noverride_dh_strip:\n\tchmod +x foo\n";
+        let rf = parse_rules(text);
+        let sq = Sequencer::new(&rf);
+        let (steps, _) = sq.plan_target("binary-arch");
+        assert!(steps
+            .iter()
+            .any(|s| matches!(s, Step::Override(t) if t == "override_dh_strip")));
+        assert!(!steps.iter().any(|s| s.to_string() == "dh_strip"));
     }
 }
