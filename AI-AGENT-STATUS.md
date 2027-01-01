@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-debhelper
 - **Description:** debhelper-style dh_* sequencer for debian/rules
-- **Implementation:** Rust — 3 source file(s), ~1000 LOC + 3 shell script(s), ~207 LOC
+- **Implementation:** Rust — 3 source file(s), ~1048 LOC + 3 shell script(s), ~250 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** chore(cargo): add repository URL to package metadata (2026-12-23)
+- **Last commit:** docs(wiki): add _Sidebar.md navigation generated from wiki pages (2027-01-01)
 - **Working tree:** clean
 
 ## Connection status
