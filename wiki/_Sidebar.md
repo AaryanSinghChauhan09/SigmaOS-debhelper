@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [debhelper_Wiki](debhelper_Wiki.md) — SigmaOS-debhelper Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-debhelper — Development Plan
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-SigmaOS-debhelper — Regression Matrix
 - [SIGMAOS-DEBHELPER_Wiki](SIGMAOS-DEBHELPER_Wiki.md) — SigmaOS-SigmaOS-debhelper Component Wiki
 
